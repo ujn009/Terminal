@@ -91,7 +91,12 @@ def _follow_hyperliquid() -> ds.HyperliquidWS:
 
 @app.get("/")
 def index():
-    return send_from_directory(app.static_folder, "index.html")
+    if os.path.exists(os.path.join(app.static_folder, "index.html")):
+        return send_from_directory(app.static_folder, "index.html")
+    # Online, the whole page can also be one file, which is easier to upload than a folder.
+    if os.path.exists(os.path.join(app.root_path, "page.html")):
+        return send_from_directory(app.root_path, "page.html")
+    return "The page is missing. Put page.html next to app.py, then deploy again.", 503
 
 
 @app.get("/api/health")

@@ -14,9 +14,11 @@ python app.py        # then open http://127.0.0.1:5000
 This uses [Render](https://render.com), which has a free plan.
 
 1. On [github.com](https://github.com), make a free account and a **New repository**.
-2. In the new repository, choose **uploading an existing file**. Open this
-   `backend` folder on your computer, select everything in it, drag it into the
-   page and press **Commit changes**.
+2. In the new repository, choose **uploading an existing file**, then **choose
+   your files**. Pick these five from this folder and press **Commit changes**:
+   `app.py`, `data_source.py`, `page.html`, `gunicorn.conf.py` and
+   `requirements.txt`. The `static` folder isn't needed, because `page.html` has
+   the whole page in it.
 3. On [render.com](https://render.com), sign up with that GitHub account. Choose
    **New**, then **Web Service**, and pick the repository.
 4. Set **Start Command** to `gunicorn app:app`, choose the **Free** plan and
