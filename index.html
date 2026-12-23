@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>TerminalCharts: live crypto, gold, forex and Indian shares</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2322d3ee'/><path d='M6 21l6-7 5 4 9-10' fill='none' stroke='%2304141a' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
+<link rel="stylesheet" href="/static/charting/charting.css" />
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    display: flex; flex-direction: column; height: 100dvh; background: #070a12; color: #e2e8f0;
+    font: 13px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color-scheme: dark;
+  }
+  button, select { font: inherit; color: inherit; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid #22d3ee; outline-offset: 1px; }
+
+  body > header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 8px 14px; background: #0b101d; border-bottom: 1px solid #1e293b; }
+  h1 { display: flex; align-items: center; font-size: 15px; letter-spacing: -0.01em; }
+  h1 svg { width: 30px; height: 30px; margin-right: 10px; }
+  h1 b { color: #22d3ee; }
+  .counts { display: flex; align-items: center; gap: 4px; }
+  .counts > span { margin-right: 6px; color: #9aa8bf; }
+  .counts button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; min-width: 36px; min-height: 40px; padding: 0 7px 3px; border: 0; border-radius: 7px; background: none; color: #9aa8bf; font-weight: 700; cursor: pointer; }
+  .dots { display: grid; grid-template-columns: repeat(var(--columns), 5px); gap: 2px; }
+  .dots i { height: 5px; border-radius: 1px; background: currentColor; opacity: 0.8; }
+  .counts button:hover { background: #1a2338; color: #e2e8f0; }
+  .counts button[aria-pressed="true"] { background: #22d3ee; color: #04141a; }
+  .status { display: flex; align-items: center; gap: 16px; margin-left: auto; color: #9aa8bf; font-size: 12px; }
+  #clock { font-variant-numeric: tabular-nums; }
+  #reset { min-height: 32px; padding: 0 11px; border: 1px solid #2a3650; border-radius: 7px; background: none; color: #cbd5e1; font-size: 12px; font-weight: 600; cursor: pointer; }
+  #reset:hover { border-color: #46587a; color: #fff; }
+
+  .dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; flex: none; border-radius: 50%; background: #64748b; }
+  .dot.live, .dot.open { background: #34d399; }
+  .dot.loading, .dot.connecting { background: #fbbf24; }
+  .dot.offline { background: #f87171; }
+
+  main { flex: 1; min-height: 0; padding: 8px; overflow-y: auto; }
+  .pane { container-type: inline-size; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border: 1px solid #1e293b; border-radius: 12px; background: #0f1420; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px 6px 10px; border-bottom: 1px solid #1e293b; background: #131a2a; }
+  .bar .dot { margin-right: 2px; }
+  .bar select, .bar button { height: 28px; border: 1px solid #2a3650; border-radius: 7px; background: #0a0f1c; font-size: 12px; font-weight: 600; cursor: pointer; }
+  /* The arrow is drawn here because Safari ignores the dark colours on its own. */
+  .bar select {
+    appearance: none; padding: 0 22px 0 8px;
+    background: #0a0f1c url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' fill='none' stroke='%239aa8bf' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>") no-repeat right 8px center / 9px;
+  }
+  .bar .symbol { max-width: 116px; }
+  .bar button { display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; }
+  .bar button:hover, .bar select:hover { border-color: #46587a; }
+  .bar button b { color: #22d3ee; }
+  .bar button[aria-pressed="true"] { border-color: transparent; background: #22d3ee; color: #04141a; }
+  .bar .short { display: none; }
+  .quote { display: flex; align-items: center; gap: 6px; margin-left: auto; font-variant-numeric: tabular-nums; }
+  .price { padding: 1px 6px; border-radius: 6px; font: 700 14px/22px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .change { font-size: 12px; font-weight: 600; }
+  .change.up { color: #34d399; }
+  .change.down { color: #f87171; }
+  .change small, .closed { color: #9aa8bf; font-size: 11px; font-weight: 500; }
+  .chart { position: relative; flex: 1; min-height: 0; }
+  .chart.stale .ci-chart { opacity: 0.25; }
+  .notice { position: absolute; inset: 0; z-index: 4; display: grid; place-content: center; padding: 16px; color: #9aa8bf; text-align: center; pointer-events: none; }
+  .notice[hidden] { display: none; }
+  .notice small { display: block; margin-top: 4px; font-size: 11px; overflow-wrap: anywhere; }
+
+  body > footer { display: flex; flex-wrap: wrap; gap: 2px 16px; padding: 6px 14px; border-top: 1px solid #1e293b; background: #0b101d; color: #9aa8bf; font-size: 11px; }
+  body > footer :last-child { margin-left: auto; }
+  .bar button svg { width: 14px; height: 14px; }
+  @container (max-width: 620px) { .bar .long { display: none; } .bar .short { display: inline; } }
+  @container (max-width: 460px) { .change small { display: none; } }
+  @media (max-width: 900px) { .counts > span, .status > span:first-child { display: none; } }
+  @media (max-width: 639px) { .counts > span, .status { display: none; } .counts { order: 1; } #reset { margin-left: auto; } }
+  @media (pointer: coarse) { .bar select, .bar button { height: 36px; } }
+</style>
+<script src="/static/vendor/lightweight-charts-5.4.0.js"></script>
+<script type="module" src="/static/dashboard.js"></script>
+</head>
+<body>
+<header>
+  <h1><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#22d3ee"/><path d="M6 21l6-7 5 4 9-10" fill="none" stroke="#04141a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>TERMINAL<b>·</b>CHARTS</h1>
+  <div class="counts" id="counts" role="group" aria-label="Number of charts"><span>Number of charts</span></div>
+  <div class="status">
+    <span><i class="dot" id="hyperliquid"></i>Hyperliquid</span>
+    <span id="clock"></span>
+  </div>
+  <button type="button" id="reset">Reset charts</button>
+</header>
+<main><div class="ci-grid" id="grid"></div></main>
+<footer>
+  <span>Times are in IST</span>
+  <span>Add a broker in backend/data_source.py</span>
+  <span>Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a></span>
+</footer>
+</body>
+</html>
