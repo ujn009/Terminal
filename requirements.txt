@@ -1,0 +1,4 @@
+flask>=3.0
+requests>=2.31
+websocket-client>=1.8
+gunicorn>=22; sys_platform != "win32"  # only used by web hosts
